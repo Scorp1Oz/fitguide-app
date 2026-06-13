@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="FitGuide — програма тренувань PPL+ (4 дні/тиждень) та гайд з харчування для cut-фази: макроси, страви, добавки, відновлення.">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="color-scheme" content="dark light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>FitGuide — Тренування та Харчування</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,600;1,300&family=Syne:wght@400;700;800&family=Literata:ital,wght@0,300;0,400;1,300&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+
+/* ═══ HOME SCREEN ═══ */
+#home{position:fixed;inset:0;display:flex;z-index:200;overflow:hidden;transition:opacity 0.45s,visibility 0.45s;}
+#home.gone{opacity:0;visibility:hidden;pointer-events:none;}
+
+.home-half{
+  position:relative;overflow:hidden;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:flex 0.6s cubic-bezier(0.77,0,0.18,1);
+  flex:1;
+}
+.home-half.train{background:#0d0d0d;clip-path:polygon(0 0,calc(100% - 90px) 0,100% 100%,0 100%);}
+.home-half.nutr{background:#f4efe6;clip-path:polygon(0 0,100% 0,100% 100%,90px 100%);margin-left:-90px;}
+
+#home:has(.train:hover) .train{flex:1.4;}
+#home:has(.train:hover) .nutr{flex:0.8;}
+#home:has(.nutr:hover) .nutr{flex:1.4;}
+#home:has(.nutr:hover) .train{flex:0.8;}
+
+/* glow overlay on hover */
+.home-half .glow{position:absolute;inset:0;opacity:0;transition:opacity 0.4s;pointer-events:none;}
+.train .glow{background:radial-gradient(ellipse at 30% 50%,rgba(200,241,53,0.08),transparent 70%);}
+.nutr .glow{background:radial-gradient(ellipse at 70% 50%,rgba(192,57,43,0.07),transparent 70%);}
+.home-half:hover .glow{opacity:1;}
+
+.home-content{position:relative;z-index:2;text-align:center;padding:48px 36px;pointer-events:none;}
+.train .home-content{padding-right:96px;}
+.nutr .home-content{padding-left:96px;}
+
+.home-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:4px;text-transform:uppercase;margin-bottom:18px;transition:opacity 0.3s;}
+.train .home-eyebrow{color:#444;}
+.nutr .home-eyebrow{color:#aaa09a;}
+
+.home-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(56px,8vw,110px);line-height:0.88;letter-spacing:2px;}
+.train .home-title{color:#c8f135;}
+.nutr .home-title{color:#c0392b;}
+
+.home-sub{font-family:'IBM Plex Sans',sans-serif;font-size:13px;margin-top:18px;line-height:1.65;max-width:210px;margin-left:auto;margin-right:auto;}
+.train .home-sub{color:#555;}
+.nutr .home-sub{color:#8a8480;}
+
+/* arrow hint */
+.home-arrow{
+  font-family:'Bebas Neue',sans-serif;font-size:32px;margin-top:30px;display:block;
+  opacity:0;transform:translateX(0);
+  transition:opacity 0.35s,transform 0.35s;
+}
+.train .home-arrow{color:#c8f135;}
+.nutr .home-arrow{color:#c0392b;}
+.train:hover .home-arrow{opacity:1;transform:translateX(12px);}
+.nutr:hover .home-arrow{opacity:1;transform:translateX(-12px);}
+
+/* diagonal label */
+.diag-center{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%) rotate(-45deg);
+  font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:3px;
+  color:rgba(128,128,128,0.12);pointer-events:none;white-space:nowrap;z-index:300;
+}
+
+/* ─── THEME SWEEP ─── */
+.t-sweep{
+  position:fixed;inset:0;z-index:190;pointer-events:none;
+  opacity:0;transform:scaleX(0);transform-origin:left;
+}
+.t-sweep.from-left{background:#0d0d0d;transform-origin:left;}
+.t-sweep.from-right{background:#f4efe6;transform-origin:right;}
+
+/* ═══ APP ═══ */
+#app{display:none;min-height:100vh;}
+#app.visible{display:block;}
+
+.back-btn{
+  position:fixed;top:16px;left:16px;z-index:50;
+  font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;
+  padding:7px 13px;border:1px solid;cursor:pointer;background:none;transition:all 0.2s;
+}
+#app.tm .back-btn{color:#555;border-color:#2a2a2a;}
+#app.tm .back-btn:hover{color:#c8f135;border-color:#c8f135;}
+#app.nm .back-btn{color:#aaa;border-color:#c8c0b0;}
+#app.nm .back-btn:hover{color:#c0392b;border-color:#c0392b;}
+
+/* show/hide panels */
+#app.tm #tu{display:block;}
+#app.nm #tu{display:none;}
+#app.tm #nu{display:none;}
+#app.nm #nu{display:block;}
+#tu{display:none;}#nu{display:none;}
+
+/* ══════════ TRAINING STYLES ══════════ */
+#app.tm{background:#0d0d0d;color:#e8e8e8;font-family:'IBM Plex Sans',sans-serif;}
+
+.th{background:#161616;border-bottom:1px solid #222;padding:48px 32px 18px 72px;display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;}
+.th h1{font-family:'Bebas Neue',sans-serif;font-size:46px;letter-spacing:2px;line-height:1;color:#c8f135;}
+.th p{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#555;letter-spacing:3px;text-transform:uppercase;margin-top:3px;}
+.tstats{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap;}
+.tsv{font-family:'Bebas Neue',sans-serif;font-size:26px;color:#c8f135;line-height:1;text-align:center;}
+.tsl{font-family:'IBM Plex Mono',monospace;font-size:9px;color:#555;text-transform:uppercase;letter-spacing:2px;margin-top:2px;text-align:center;}
+
+.wnav{display:flex;padding:18px 32px 0;border-bottom:1px solid #222;overflow-x:auto;}
+.dtab{padding:11px 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#555;cursor:pointer;border:none;border-bottom:2px solid transparent;white-space:nowrap;background:none;outline:none;transition:all 0.2s;}
+.dtab:hover{color:#e8e8e8;}
+.dtab.on{color:#c8f135;border-bottom:2px solid #c8f135;}
+.dtab.rest{color:#2a2a2a;font-style:italic;}
+
+.tc{padding:28px 32px 0;}
+.dh{display:flex;align-items:baseline;gap:14px;margin-bottom:24px;flex-wrap:wrap;}
+.dtitle{font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:1px;}
+.dfocus{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#ff4d1c;background:rgba(255,77,28,0.07);padding:3px 10px;border:1px solid rgba(255,77,28,0.2);}
+
+.exg{display:flex;flex-direction:column;gap:9px;}
+.exc{background:#161616;border:1px solid #222;display:grid;grid-template-columns:42px 1fr auto;align-items:center;position:relative;overflow:hidden;transition:border-color 0.2s;}
+.exc:hover{border-color:#333;}
+.exc::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:#c8f135;opacity:0;transition:opacity 0.2s;}
+.exc:hover::before{opacity:1;}
+.en{font-family:'Bebas Neue',sans-serif;font-size:19px;color:#2a2a2a;text-align:center;padding:13px 0;border-right:1px solid #222;}
+.eb{padding:13px 16px;}
+.ename{font-weight:600;font-size:14px;margin-bottom:3px;}
+.enote{font-size:11px;color:#555;font-style:italic;}
+.em{padding:13px 16px;text-align:right;border-left:1px solid #222;min-width:130px;}
+.esets{font-family:'Bebas Neue',sans-serif;font-size:17px;color:#c8f135;line-height:1;}
+.esetsl{font-family:'IBM Plex Mono',monospace;font-size:9px;color:#555;text-transform:uppercase;letter-spacing:1px;}
+.erest{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#444;margin-top:4px;}
+
+.tip{margin-top:22px;padding:14px 17px;background:rgba(200,241,53,0.03);border:1px solid rgba(200,241,53,0.12);border-left:3px solid #c8f135;}
+.tipl{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:#c8f135;margin-bottom:4px;}
+.tipt{font-size:12px;color:#888;line-height:1.6;}
+
+.rday{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:70px 0;text-align:center;}
+.ri{font-size:48px;margin-bottom:16px;opacity:0.25;}
+.rt{font-family:'Bebas Neue',sans-serif;font-size:32px;color:#222;letter-spacing:2px;}
+.rs{font-size:12px;color:#333;margin-top:7px;font-style:italic;max-width:280px;line-height:1.6;}
+
+.tprinc{margin-top:32px;padding:0 32px 48px;}
+.tptitle{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:2px;color:#2a2a2a;margin-bottom:12px;border-top:1px solid #222;padding-top:22px;}
+.tpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px;}
+.pc{background:#161616;border:1px solid #222;padding:13px 15px;}
+.pi{font-size:17px;margin-bottom:5px;}
+.pn{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#c8f135;margin-bottom:3px;}
+.pt{font-size:11px;color:#555;line-height:1.5;}
+
+.th{display:none;}
+#app.tm .th{display:flex;}
+
+/* ══════════ NUTRITION STYLES ══════════ */
+#app.nm{background:#f4efe6;color:#1a1612;font-family:'Literata',Georgia,serif;}
+
+.nm-mast{border-bottom:3px double #c8c0b0;padding:48px 48px 18px 72px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end;}
+.nm-eye{font-family:'Syne',sans-serif;font-size:9px;letter-spacing:4px;text-transform:uppercase;color:#8a8480;margin-bottom:5px;}
+.nm-mast h1{font-family:'Syne',sans-serif;font-size:clamp(30px,4vw,50px);font-weight:800;line-height:1;letter-spacing:-1px;}
+.nm-mast h1 span{color:#c0392b;}
+.nm-sub{font-style:italic;color:#8a8480;font-size:13px;margin-top:5px;}
+.mpills{display:flex;flex-direction:column;gap:4px;align-items:flex-end;}
+.mp{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;padding:4px 11px;border:2px solid;letter-spacing:1px;white-space:nowrap;}
+.mp-c{border-color:#c0392b;color:#c0392b;}
+.mp-p{border-color:#2c5f2e;color:#2c5f2e;}
+.mp-cb{border-color:#1a3a5c;color:#1a3a5c;}
+.mp-f{border-color:#8a8480;color:#8a8480;}
+
+.ntabs{display:flex;border-bottom:2px solid #c8c0b0;background:#ede8de;overflow-x:auto;padding:0 48px;}
+.ntab{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#8a8480;padding:12px 16px;border:none;border-bottom:3px solid transparent;background:none;cursor:pointer;white-space:nowrap;transition:all 0.2s;margin-bottom:-2px;}
+.ntab:hover{color:#1a1612;}
+.ntab.on{color:#c0392b;border-bottom:3px solid #c0392b;}
+
+.ns{padding:32px 48px;display:none;}
+.ns.on{display:block;}
+.nst{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;letter-spacing:-0.5px;margin-bottom:4px;}
+.nsd{font-style:italic;color:#8a8480;margin-bottom:24px;font-size:13px;border-bottom:1px solid #c8c0b0;padding-bottom:16px;}
+
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:24px;}
+.mc{background:#ede8de;border:1px solid #c8c0b0;padding:16px 18px;position:relative;overflow:hidden;}
+.mc::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;}
+.mc.cal::before{background:#c0392b;}
+.mc.pr::before{background:#2c5f2e;}
+.mc.cb::before{background:#1a3a5c;}
+.mc.ft::before{background:#8a8480;}
+.mcl{font-family:'Syne',sans-serif;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:#8a8480;margin-bottom:6px;}
+.mcv{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;line-height:1;margin-bottom:2px;}
+.mc.cal .mcv{color:#c0392b;}.mc.pr .mcv{color:#2c5f2e;}.mc.cb .mcv{color:#1a3a5c;}.mc.ft .mcv{color:#4a4440;}
+.mcu{font-size:11px;color:#8a8480;font-style:italic;}
+.mcn{font-size:11px;color:#8a8480;margin-top:8px;line-height:1.5;border-top:1px solid #c8c0b0;padding-top:7px;}
+
+.tt{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:24px;}
+.tt th{font-family:'Syne',sans-serif;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:#8a8480;text-align:left;padding:8px 13px;background:#e4ddd0;border-bottom:2px solid #c8c0b0;}
+.tt td{padding:10px 13px;border-bottom:1px solid #c8c0b0;vertical-align:top;}
+.tt tr:last-child td{border-bottom:none;}
+.tt tr:hover td{background:#ede8de;}
+.tbadge{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:#c0392b;white-space:nowrap;}
+.mname{font-weight:600;color:#1a1612;margin-bottom:1px;}
+.mdet{font-size:11px;color:#8a8480;font-style:italic;}
+.ktag{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;background:#d4cfc5;padding:2px 6px;white-space:nowrap;}
+
+.fstitle{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#8a8480;margin:22px 0 11px;display:flex;align-items:center;gap:9px;}
+.fstitle::after{content:'';flex:1;height:1px;background:#c8c0b0;}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px;margin-bottom:4px;}
+.fc{background:#ede8de;border:1px solid #c8c0b0;padding:11px 13px;}
+.fic{font-size:19px;margin-bottom:4px;}
+.fn{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:#1a1612;margin-bottom:2px;}
+.fm{font-size:10px;color:#8a8480;font-style:italic;}
+
+.mgds{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:12px;}
+.mdc{background:#ede8de;border:1px solid #c8c0b0;overflow:hidden;}
+.mdh{background:#e4ddd0;padding:10px 15px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #c8c0b0;}
+.mdn{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;}
+.mdk{font-family:'Syne',sans-serif;font-size:11px;color:#c0392b;font-weight:700;}
+.mdb{padding:11px 15px;}
+.mdi{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dotted #c8c0b0;font-size:12px;}
+.mdi:last-child{border-bottom:none;}
+.mdig{color:#8a8480;font-size:11px;font-style:italic;}
+.mdmr{display:flex;gap:7px;margin-top:9px;padding-top:7px;border-top:1px solid #c8c0b0;}
+.mdmc{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;padding:2px 6px;background:#d4cfc5;color:#4a4440;}
+
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;}
+.sc{background:#ede8de;border:1px solid #c8c0b0;padding:16px 18px;}
+.sp{font-family:'Syne',sans-serif;font-size:8px;letter-spacing:3px;text-transform:uppercase;padding:2px 6px;margin-bottom:8px;display:inline-block;}
+.sp.must{background:#c0392b;color:white;}
+.sp.good{background:#2c5f2e;color:white;}
+.sp.opt{background:#d4cfc5;color:#8a8480;}
+.sn{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;margin-bottom:4px;color:#1a1612;}
+.sd2{font-family:'Syne',sans-serif;font-size:9px;letter-spacing:2px;color:#c0392b;margin-bottom:8px;text-transform:uppercase;}
+.sdesc{font-size:12px;color:#4a4440;line-height:1.6;}
+
+.egrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;}
+.ec2{background:#ede8de;border:1px solid #c8c0b0;padding:15px 17px;display:flex;gap:12px;align-items:flex-start;}
+.ei{font-size:24px;flex-shrink:0;margin-top:2px;}
+.en2{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:2px;}
+.ep{font-family:'Syne',sans-serif;font-size:10px;color:#c0392b;font-weight:700;margin-bottom:5px;text-transform:uppercase;letter-spacing:1px;}
+.edesc{font-size:11px;color:#8a8480;line-height:1.5;}
+.etier{display:inline-block;font-family:'Syne',sans-serif;font-size:8px;letter-spacing:2px;text-transform:uppercase;padding:2px 5px;margin-bottom:4px;}
+.t1{background:#c0392b;color:white;}.t2{background:#1a3a5c;color:white;}.t3{background:#d4cfc5;color:#8a8480;}
+
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;}
+.rc{background:#ede8de;border:1px solid #c8c0b0;padding:15px 17px;border-left:4px solid #2c5f2e;}
+.rci{font-size:20px;margin-bottom:6px;}
+.rch{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:#2c5f2e;line-height:1;margin-bottom:3px;}
+.rct{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;margin-bottom:4px;color:#1a1612;}
+.rcd{font-size:11px;color:#8a8480;line-height:1.6;}
+
+.ncall{border:1px solid #c8c0b0;border-left:4px solid #c0392b;background:#ede8de;padding:13px 17px;margin:18px 0;font-size:12px;color:#4a4440;line-height:1.6;}
+.ncall strong{font-family:'Syne',sans-serif;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:#c0392b;display:block;margin-bottom:4px;}
+
+.prg{background:#ede8de;border:1px solid #c8c0b0;padding:18px;margin-top:12px;}
+.prgt{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:12px;color:#1a1612;}
+.wr{display:grid;grid-template-columns:90px 1fr;gap:9px;align-items:start;padding:8px 0;border-bottom:1px dotted #c8c0b0;font-size:12px;}
+.wr:last-child{border-bottom:none;}
+.wl{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;color:#1a3a5c;text-transform:uppercase;letter-spacing:1px;}
+.wt{color:#4a4440;line-height:1.5;}
+
+.h{display:none;}
+
+/* ════════════ МОБІЛЬНА ОПТИМІЗАЦІЯ (десктоп не змінюється) ════════════ */
+html{-webkit-text-size-adjust:100%;}
+.home-half,.back-btn,.dtab,.ntab{-webkit-tap-highlight-color:rgba(0,0,0,0);}
+
+@media (max-width:768px){
+  #app{min-height:100dvh;}
+
+  /* ── HOME: вертикальне стекування зі збереженням діагонального мотиву ── */
+  #home{flex-direction:column;}
+  .home-half{flex:1 1 50% !important;}
+  .home-half.train{clip-path:polygon(0 0,100% 0,100% calc(100% - 54px),0 100%);}
+  .home-half.nutr{clip-path:polygon(0 54px,100% 0,100% 100%,0 100%);margin-left:0;margin-top:-54px;}
+  .home-content{padding:40px 26px !important;}
+  .train .home-content{padding-bottom:70px !important;}
+  .nutr .home-content{padding-top:70px !important;}
+  .home-title{font-size:clamp(48px,13vw,72px);}
+  .home-sub{font-size:13px;max-width:300px;}
+  .home-eyebrow{font-size:9px;letter-spacing:3px;}
+  .home-arrow{opacity:0.75;transform:none !important;margin-top:14px;font-size:28px;}
+  .diag-center{display:none;}
+
+  /* ── back button: більший тач-таргет ── */
+  .back-btn{top:11px;left:11px;padding:9px 12px;font-size:10px;}
+
+  /* ── TRAINING ── */
+  .th{padding:46px 16px 14px 16px;gap:12px;}
+  .th h1{font-size:32px;}
+  .th p{font-size:9px;}
+  .tstats{gap:20px;margin-left:0;width:100%;}
+  .tsv{font-size:22px;}
+  .wnav{padding:14px 12px 0;-webkit-overflow-scrolling:touch;}
+  .dtab{padding:12px 13px;}
+  .tc{padding:22px 14px 0;}
+  .dtitle{font-size:28px;}
+  .dfocus{font-size:9px;}
+  .dh{gap:10px;margin-bottom:18px;}
+
+  /* картка вправи: номер+назва у рядок, метрика повним рядком знизу */
+  .exc{grid-template-columns:34px 1fr;}
+  .en{font-size:16px;padding:11px 0;}
+  .eb{padding:11px 13px;}
+  .em{grid-column:1 / -1;text-align:left;border-left:none;border-top:1px solid #222;
+      min-width:0;padding:9px 13px 11px;display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;}
+  .esetsl{margin-top:0;}
+  .erest{margin:0 0 0 auto;}
+
+  .tip{padding:13px 15px;}
+  .tprinc{padding:0 16px 40px;}
+  .tpgrid{grid-template-columns:1fr 1fr;}
+
+  /* ── NUTRITION ── */
+  .nm-mast{grid-template-columns:1fr;padding:46px 16px 14px 16px;gap:14px;}
+  .nm-mast h1{font-size:clamp(28px,8vw,42px);}
+  .mpills{flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:6px;}
+  .mp{font-size:10px;padding:4px 9px;}
+  .ntabs{padding:0 12px;-webkit-overflow-scrolling:touch;}
+  .ntab{padding:12px 12px;font-size:9px;letter-spacing:2px;}
+  .ns{padding:24px 16px;}
+  .nst{font-size:21px;}
+  .nsd{font-size:12px;}
+
+  .mgrid{grid-template-columns:1fr 1fr;gap:9px;}
+  .mc{padding:13px 14px;}
+  .mcv{font-size:26px;}
+
+  /* таблиця режиму — горизонтальний скрол від краю до краю */
+  .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -16px 24px;padding:0 16px 4px;}
+  .tt{margin-bottom:0;min-width:440px;}
+
+  .fgrid{grid-template-columns:1fr 1fr;}
+  .mgds{grid-template-columns:1fr;}
+  .sgrid{grid-template-columns:1fr;}
+  .egrid{grid-template-columns:1fr;}
+  .rgrid{grid-template-columns:1fr;}
+  .prg{padding:15px;}
+  .wr{grid-template-columns:74px 1fr;gap:8px;}
+}
+
+@media (max-width:380px){
+  .mgrid,.fgrid,.tpgrid{grid-template-columns:1fr;}
+  .home-title{font-size:clamp(44px,15vw,60px);}
+}
+
+/* поважаємо системне налаштування «менше руху» */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:0.01ms !important;animation-duration:0.01ms !important;}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="FitGuide">
+</head>
+<body>
+
+<!-- ═══ HOME ═══ -->
+<div id="home">
+  <div class="home-half train" role="button" tabindex="0" aria-label="Відкрити програму тренувань" onclick="go('train')" onkeydown="kd(event,'train')">
+    <div class="glow"></div>
+    <div class="home-content">
+      <div class="home-eyebrow">4 дні · PPL+ · 75 хв/сесія</div>
+      <div class="home-title">TRAINING<br>PROGRAM</div>
+      <div class="home-sub">Програма тренувань. Push · Pull · Legs · Cut-фаза.</div>
+      <span class="home-arrow">→</span>
+    </div>
+  </div>
+  <div class="home-half nutr" role="button" tabindex="0" aria-label="Відкрити гайд з харчування" onclick="go('nutr')" onkeydown="kd(event,'nutr')">
+    <div class="glow"></div>
+    <div class="home-content">
+      <div class="home-eyebrow">Cut · 2100 ккал · 190 г білка</div>
+      <div class="home-title">NUTRITION<br>GUIDE</div>
+      <div class="home-sub">Харчування, добавки, відновлення, спорядження.</div>
+      <span class="home-arrow">←</span>
+    </div>
+  </div>
+  <div class="diag-center">FIT GUIDE</div>
+</div>
+
+<!-- sweeps -->
+<div id="sw-t" style="position:fixed;inset:0;z-index:190;pointer-events:none;background:#0d0d0d;transform:scaleX(0);transform-origin:left;transition:transform 0.42s cubic-bezier(0.77,0,0.18,1);"></div>
+<div id="sw-n" style="position:fixed;inset:0;z-index:190;pointer-events:none;background:#f4efe6;transform:scaleX(0);transform-origin:right;transition:transform 0.42s cubic-bezier(0.77,0,0.18,1);"></div>
+
+<!-- ═══ APP ═══ -->
+<div id="app">
+  <button class="back-btn" onclick="goHome()">← Меню</button>
+
+  <!-- ── TRAINING ── -->
+  <div id="tu">
+    <div class="th">
+      <div><h1>TRAINING SPLIT</h1><p>PPL+ · Середній рівень · Cut-фаза · 85 кг</p></div>
+      <div class="tstats">
+        <div><div class="tsv">4</div><div class="tsl">дні/тиж</div></div>
+        <div><div class="tsv">75</div><div class="tsl">хв/сесія</div></div>
+        <div><div class="tsv">PPL+</div><div class="tsl">формат</div></div>
+      </div>
+    </div>
+    <nav class="wnav">
+      <button class="dtab on" onclick="sd(0)">ПН · PUSH</button>
+      <button class="dtab" onclick="sd(1)">ВТ · PULL</button>
+      <button class="dtab rest" onclick="sd(2)">СР · ВІДПОЧИНОК</button>
+      <button class="dtab" onclick="sd(3)">ЧТ · НОГИ</button>
+      <button class="dtab" onclick="sd(4)">ПТ · PUSH+</button>
+      <button class="dtab rest" onclick="sd(5)">СБ · ВІДПОЧИНОК</button>
+      <button class="dtab" onclick="sd(6)">НД · PULL+</button>
+    </nav>
+    <div class="tc">
+      <div id="d0">
+        <div class="dh"><div class="dtitle">ПОНЕДІЛОК</div><div class="dfocus">PUSH — Груди · Плечі · Трицепс</div></div>
+        <div class="exg">
+          <div class="exc"><div class="en">01</div><div class="eb"><div class="ename">Жим штанги лежачи (похилий 30°)</div><div class="enote">Основний рух на верхні груди, контролюй опускання</div></div><div class="em"><div class="esets">4 × 6–8</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 2–3 хв</div></div></div>
+          <div class="exc"><div class="en">02</div><div class="eb"><div class="ename">Жим гантелей лежачи (горизонт)</div><div class="enote">Більший діапазон руху ніж зі штангою</div></div><div class="em"><div class="esets">3 × 8–10</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 2 хв</div></div></div>
+          <div class="exc"><div class="en">03</div><div class="eb"><div class="ename">Жим гантелей сидячи (плечі)</div><div class="enote">Нейтральний або пронований хват</div></div><div class="em"><div class="esets">4 × 8–10</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 2 хв</div></div></div>
+          <div class="exc"><div class="en">04</div><div class="eb"><div class="ename">Бічні підйоми гантелей</div><div class="enote">Лікоть ледь зігнутий, підйом до рівня плечей</div></div><div class="em"><div class="esets">3 × 12–15</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 90 сек</div></div></div>
+          <div class="exc"><div class="en">05</div><div class="eb"><div class="ename">Французький жим (EZ-штанга)</div><div class="enote">Довга голівка трицепса, лікті нерухомі</div></div><div class="em"><div class="esets">3 × 10–12</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 90 сек</div></div></div>
+          <div class="exc"><div class="en">06</div><div class="eb"><div class="ename">Кабельні розгинання (rope pushdown)</div><div class="enote">Фінішний акцент на трицепс, squeeze внизу</div></div><div class="em"><div class="esets">3 × 12–15</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 60 сек</div></div></div>
+        </div>
+        <div class="tip"><div class="tipl">💡 Принцип</div><div class="tipt">Прогресуй у вазі або повторах щотижня — хоч на 1 повтор або 2.5 кг. Це і є гіпертрофія.</div></div>
+      </div>
+      <div id="d1" class="h">
+        <div class="dh"><div class="dtitle">ВІВТОРОК</div><div class="dfocus">PULL — Спина · Біцепс · Задні дельти</div></div>
+        <div class="exg">
+          <div class="exc"><div class="en">01</div><div class="eb"><div class="ename">Станова тяга (класична або румунська)</div><div class="enote">Ключовий рух для товщини спини й маси</div></div><div class="em"><div class="esets">4 × 5–6</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 3 хв</div></div></div>
+          <div class="exc"><div class="en">02</div><div class="eb"><div class="ename">Підтягування або тяга верхнього блоку</div><div class="enote">Широкий хват — ширина спини; вузький — товщина</div></div><div class="em"><div class="esets">4 × 6–10</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 2–3 хв</div></div></div>
+          <div class="exc"><div class="en">03</div><div class="eb"><div class="ename">Тяга штанги в нахилі (Barbell Row)</div><div class="enote">Тягни до живота, лопатки зводиш наприкінці</div></div><div class="em"><div class="esets">3 × 8–10</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 2 хв</div></div></div>
+          <div class="exc"><div class="en">04</div><div class="eb"><div class="ename">Тяга гантелі однією рукою</div><div class="enote">Повний діапазон, не обмежуй рух плечем</div></div><div class="em"><div class="esets">3 × 10–12</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 90 сек</div></div></div>
+          <div class="exc"><div class="en">05</div><div class="eb"><div class="ename">Підйоми штанги на біцепс</div><div class="enote">Контрольне опускання, лікті не виводь вперед</div></div><div class="em"><div class="esets">3 × 8–12</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 90 сек</div></div></div>
+          <div class="exc"><div class="en">06</div><div class="eb"><div class="ename">Зворотні розведення (Rear Delt Fly)</div><div class="enote">Гантелі або кабель — задні дельти часто відстають</div></div><div class="em"><div class="esets">3 × 15</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 60 сек</div></div></div>
+        </div>
+        <div class="tip"><div class="tipl">💡 Техніка</div><div class="tipt">Думай про тягу ліктем, а не рукою — так краще активуєш широчайший.</div></div>
+      </div>
+      <div id="d2" class="h"><div class="rday"><div class="ri">🔋</div><div class="rt">АКТИВНИЙ ВІДПОЧИНОК</div><div class="rs">Прогулянка, стретчинг, мобільність. М'язи ростуть поки ти відпочиваєш.</div></div></div>
+      <div id="d3" class="h">
+        <div class="dh"><div class="dtitle">ЧЕТВЕР</div><div class="dfocus">LEGS — Квадрицепс · Біцепс стегна · Ікри</div></div>
+        <div class="exg">
+          <div class="exc"><div class="en">01</div><div class="eb"><div class="ename">Присідання зі штангою (Back Squat)</div><div class="enote">Король вправ. Глибина нижче паралелі</div></div><div class="em"><div class="esets">4 × 5–8</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 3 хв</div></div></div>
+          <div class="exc"><div class="en">02</div><div class="eb"><div class="ename">Жим ногами (Leg Press)</div><div class="enote">Ноги ширше — більше задіяні сідниці</div></div><div class="em"><div class="esets">3 × 10–12</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 2 хв</div></div></div>
+          <div class="exc"><div class="en">03</div><div class="eb"><div class="ename">Румунська становая на одній нозі</div><div class="enote">Баланс + ізоляція біцепса стегна</div></div><div class="em"><div class="esets">3 × 10 (кожна)</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 90 сек</div></div></div>
+          <div class="exc"><div class="en">04</div><div class="eb"><div class="ename">Leg Curl (сидячий або лежачий)</div><div class="enote">Повне розгинання внизу для кращого розтягнення</div></div><div class="em"><div class="esets">3 × 12–15</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 90 сек</div></div></div>
+          <div class="exc"><div class="en">05</div><div class="eb"><div class="ename">Підйоми на носки стоячи</div><div class="enote">Повна амплітуда, утримуй верхню точку 1 сек</div></div><div class="em"><div class="esets">4 × 15–20</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 60 сек</div></div></div>
+        </div>
+        <div class="tip"><div class="tipl">💡 Ноги</div><div class="tipt">Найважчий день тижня. Доводь робочі підходи до 8–9 RPE.</div></div>
+      </div>
+      <div id="d4" class="h">
+        <div class="dh"><div class="dtitle">П'ЯТНИЦЯ</div><div class="dfocus">PUSH+ — Груди · Плечі · Трицепс (об'єм)</div></div>
+        <div class="exg">
+          <div class="exc"><div class="en">01</div><div class="eb"><div class="ename">Жим гантелей лежачи (похилий 30°)</div><div class="enote">Варіація ПН — більший діапазон на верхні груди</div></div><div class="em"><div class="esets">4 × 8–10</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 2 хв</div></div></div>
+          <div class="exc"><div class="en">02</div><div class="eb"><div class="ename">Кабельний кросовер або Pec Deck</div><div class="enote">Ізоляція грудей — фокус на стисненні</div></div><div class="em"><div class="esets">3 × 12–15</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 90 сек</div></div></div>
+          <div class="exc"><div class="en">03</div><div class="eb"><div class="ename">Arnold Press</div><div class="enote">Охоплює всі три головки дельти</div></div><div class="em"><div class="esets">3 × 10–12</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 2 хв</div></div></div>
+          <div class="exc"><div class="en">04</div><div class="eb"><div class="ename">Підйоми перед собою (Front Raise)</div><div class="enote">Акцент на передні дельти, не розгойдуйся</div></div><div class="em"><div class="esets">3 × 12</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 90 сек</div></div></div>
+          <div class="exc"><div class="en">05</div><div class="eb"><div class="ename">Відмикання на брусах (Dips)</div><div class="enote">Нахил вперед = груди; прямо = трицепс</div></div><div class="em"><div class="esets">3 × до відмови</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 2 хв</div></div></div>
+        </div>
+        <div class="tip"><div class="tipl">💡 PUSH+</div><div class="tipt">Більше ізоляції, вищий діапазон повторів — добиваєш об'єм без перевантаження суглобів.</div></div>
+      </div>
+      <div id="d5" class="h"><div class="rday"><div class="ri">🛌</div><div class="rt">ВІДПОЧИНОК</div><div class="rs">Сон — найкращий анаболік. На cut-фазі відпочинок ще важливіший.</div></div></div>
+      <div id="d6" class="h">
+        <div class="dh"><div class="dtitle">НЕДІЛЯ</div><div class="dfocus">PULL+ — Спина · Біцепс (об'єм)</div></div>
+        <div class="exg">
+          <div class="exc"><div class="en">01</div><div class="eb"><div class="ename">Тяга горизонтального блоку (Cable Row)</div><div class="enote">Акцент на товщину спини, лопатки зводь наприкінці</div></div><div class="em"><div class="esets">4 × 10–12</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 2 хв</div></div></div>
+          <div class="exc"><div class="en">02</div><div class="eb"><div class="ename">Підтягування вузьким хватом (паралельно)</div><div class="enote">Якщо важко — підтягування в тренажері</div></div><div class="em"><div class="esets">3 × 8–12</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 2 хв</div></div></div>
+          <div class="exc"><div class="en">03</div><div class="eb"><div class="ename">Пуловер з гантеллю або на кабелі</div><div class="enote">Розтягнення широчайних у нижній точці</div></div><div class="em"><div class="esets">3 × 12–15</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 90 сек</div></div></div>
+          <div class="exc"><div class="en">04</div><div class="eb"><div class="ename">Молоткові підйоми (Hammer Curl)</div><div class="enote">Брахіаліс і довга голівка біцепса</div></div><div class="em"><div class="esets">3 × 10–12</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 90 сек</div></div></div>
+          <div class="exc"><div class="en">05</div><div class="eb"><div class="ename">Підйоми на біцепс на кабелі</div><div class="enote">Пік і повне скорочення — фінішна вправа</div></div><div class="em"><div class="esets">3 × 12–15</div><div class="esetsl">підходи × повтори</div><div class="erest">⏱ 60 сек</div></div></div>
+        </div>
+        <div class="tip"><div class="tipl">💡 PULL+</div><div class="tipt">Легший день — ізоляція і об'єм. Ідеально для добивання спини й рук перед відпочинком.</div></div>
+      </div>
+    </div>
+    <div class="tprinc">
+      <div class="tptitle">КЛЮЧОВІ ПРИНЦИПИ</div>
+      <div class="tpgrid">
+        <div class="pc"><div class="pi">📈</div><div class="pn">Прогресія</div><div class="pt">+1 повтор або +2.5 кг щотижня. Без цього немає росту.</div></div>
+        <div class="pc"><div class="pi">🥩</div><div class="pn">Білок</div><div class="pt">190 г / день — захищає м'язи від розпаду на дефіциті.</div></div>
+        <div class="pc"><div class="pi">😴</div><div class="pn">Сон</div><div class="pt">7–9 год — синтез білка і GH відбуваються тут.</div></div>
+        <div class="pc"><div class="pi">🔥</div><div class="pn">Розминка</div><div class="pt">5–8 хв загальна + 2 розминочні підходи перед базовою.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── NUTRITION ── -->
+  <div id="nu">
+    <div class="nm-mast">
+      <div>
+        <div class="nm-eye">Cut-фаза · 85 кг · 20% жиру</div>
+        <h1>ХАРЧУВАННЯ<br><span>&amp; ВІДНОВЛЕННЯ</span></h1>
+        <div class="nm-sub">Макроси, їжа, добавки, спорядження і відновлення</div>
+      </div>
+      <div class="mpills">
+        <div class="mp mp-c">2 100 ккал / день</div>
+        <div class="mp mp-p">190 г білка</div>
+        <div class="mp mp-cb">210 г вуглеводів</div>
+        <div class="mp mp-f">68 г жирів</div>
+      </div>
+    </div>
+    <nav class="ntabs">
+      <button class="ntab on" onclick="snt('macros',this)">Макроси</button>
+      <button class="ntab" onclick="snt('timing',this)">Режим</button>
+      <button class="ntab" onclick="snt('foods',this)">Продукти</button>
+      <button class="ntab" onclick="snt('meals',this)">Страви</button>
+      <button class="ntab" onclick="snt('supps',this)">Добавки</button>
+      <button class="ntab" onclick="snt('equip',this)">Додому</button>
+      <button class="ntab" onclick="snt('rec',this)">Відновлення</button>
+    </nav>
+
+    <div class="ns on" id="n-macros">
+      <div class="nst">Твої макроси — Cut</div>
+      <div class="nsd">85 кг, ~20% жиру. Дефіцит ~450 ккал → мінус 0.4–0.5 кг / тиждень</div>
+      <div class="mgrid">
+        <div class="mc cal"><div class="mcl">Калорії / день</div><div class="mcv">2 100</div><div class="mcu">ккал</div><div class="mcn">~450 ккал дефіцит від підтримки. Темп: мінус 0.4–0.5 кг / тиждень.</div></div>
+        <div class="mc pr"><div class="mcl">Білок</div><div class="mcv">190 г</div><div class="mcu">~2.2 г / кг ваги</div><div class="mcn">Вищий ніж при булкінгу — захищає м'язи від розпаду. Пріоритет №1.</div></div>
+        <div class="mc cb"><div class="mcl">Вуглеводи</div><div class="mcv">210 г</div><div class="mcu">~40% калорій</div><div class="mcn">Більше в тренувальні дні, менше у дні відпочинку.</div></div>
+        <div class="mc ft"><div class="mcl">Жири</div><div class="mcv">68 г</div><div class="mcu">~29% калорій</div><div class="mcn">Мінімум 60 г / день. Нижче — падає тестостерон.</div></div>
+      </div>
+      <div class="ncall"><strong>💡 Головне на cut-фазі</strong>Тримай білок HIGH, тренуйся важко як і раніше, спи 7–9 год. Якщо вага стоїть 2 тижні — прибери 150–200 ккал з вуглеводів.</div>
+      <div class="prg">
+        <div class="prgt">Орієнтири прогресу</div>
+        <div class="wr"><div class="wl">Тиж 1–2</div><div class="wt">Мінус 1–2 кг (частково вода — норма). Починаєш відчувати різницю.</div></div>
+        <div class="wr"><div class="wl">Місяць 1</div><div class="wt">Мінус 1.5–2.5 кг жиру. Талія починає звужуватись.</div></div>
+        <div class="wr"><div class="wl">Місяць 2–3</div><div class="wt">З 20% до 13–15% жиру. Видно м'язовий рельєф.</div></div>
+        <div class="wr"><div class="wl">Після cut</div><div class="wt">Переходиш на bulking ~+300 ккал — вже з кращою відправною точкою.</div></div>
+      </div>
+    </div>
+
+    <div class="ns" id="n-timing">
+      <div class="nst">Режим харчування</div>
+      <div class="nsd">Тренувальний день (тренування о 18:00)</div>
+      <div class="tscroll"><table class="tt">
+        <thead><tr><th>Час</th><th>Прийом</th><th>Що</th><th>Ккал</th></tr></thead>
+        <tbody>
+          <tr><td><div class="tbadge">08:00</div></td><td><div class="mname">Сніданок</div><div class="mdet">Великий зранку</div></td><td>Вівсянка + яйця + фрукт</td><td><span class="ktag">550–600</span></td></tr>
+          <tr><td><div class="tbadge">11:30</div></td><td><div class="mname">Перекус</div><div class="mdet">Білок + жири</div></td><td>Сир + горіхи</td><td><span class="ktag">250–280</span></td></tr>
+          <tr><td><div class="tbadge">14:00</div></td><td><div class="mname">Обід</div><div class="mdet">Основний прийом</div></td><td>Курятина + рис + овочі</td><td><span class="ktag">550–600</span></td></tr>
+          <tr><td><div class="tbadge">17:00</div></td><td><div class="mname">Пре-тренінг</div><div class="mdet">За 1–1.5 год</div></td><td>Банан + хлібці + протеїн</td><td><span class="ktag">300–330</span></td></tr>
+          <tr><td><div class="tbadge">~19:30</div></td><td><div class="mname">Пост-тренінг</div><div class="mdet">Протягом 1–2 год</div></td><td>Протеїн + банан</td><td><span class="ktag">280–320</span></td></tr>
+          <tr><td><div class="tbadge">21:30</div></td><td><div class="mname">Вечеря</div><div class="mdet">Менше вуглеводів</div></td><td>Риба або яйця + овочі</td><td><span class="ktag">300–330</span></td></tr>
+        </tbody>
+      </table></div>
+      <div class="ncall"><strong>Вода</strong>3–3.5 л / день мінімум. На cut-фазі вода притупляє відчуття голоду і підтримує метаболізм. Починай день з 500 мл.</div>
+    </div>
+
+    <div class="ns" id="n-foods">
+      <div class="nst">Що купувати</div>
+      <div class="nsd">Продукти на постійній основі</div>
+      <div class="fstitle" style="margin-top:0">🥩 Білок</div>
+      <div class="fgrid">
+        <div class="fc"><div class="fic">🍗</div><div class="fn">Куряча грудка</div><div class="fm">31 г / 100 г · дешево · легко</div></div>
+        <div class="fc"><div class="fic">🥚</div><div class="fn">Яйця</div><div class="fm">13 г / 2 яйця · ідеальний профіль</div></div>
+        <div class="fc"><div class="fic">🐟</div><div class="fn">Тунець / лосось</div><div class="fm">25–28 г / 100 г · омега-3</div></div>
+        <div class="fc"><div class="fic">🥩</div><div class="fn">Яловичина нежирна</div><div class="fm">26 г / 100 г · креатин + залізо</div></div>
+        <div class="fc"><div class="fic">🧀</div><div class="fn">Сир кисломолочний</div><div class="fm">18 г / 100 г · казеїн на ніч</div></div>
+        <div class="fc"><div class="fic">🥛</div><div class="fn">Грецький йогурт</div><div class="fm">10 г / 100 г · зручний перекус</div></div>
+        <div class="fc"><div class="fic">🧃</div><div class="fn">Протеїн</div><div class="fm">20–25 г / порція · добирати норму</div></div>
+      </div>
+      <div class="fstitle">🌾 Вуглеводи</div>
+      <div class="fgrid">
+        <div class="fc"><div class="fic">🍚</div><div class="fn">Рис</div><div class="fm">Основа. Білий — швидший після тренування</div></div>
+        <div class="fc"><div class="fic">🌾</div><div class="fn">Вівсянка</div><div class="fm">Повільні вуглеводи, ідеал на сніданок</div></div>
+        <div class="fc"><div class="fic">🍌</div><div class="fn">Банан</div><div class="fm">Пре / пост-тренувальний перекус</div></div>
+        <div class="fc"><div class="fic">🍠</div><div class="fn">Солодка картопля</div><div class="fm">Вітаміни + повільна енергія</div></div>
+        <div class="fc"><div class="fic">🫙</div><div class="fn">Гречка</div><div class="fm">Повільні вуглеводи + 13 г білка</div></div>
+      </div>
+      <div class="fstitle">🥑 Жири</div>
+      <div class="fgrid">
+        <div class="fc"><div class="fic">🥑</div><div class="fn">Авокадо</div><div class="fm">Мононенасичені жири + калій</div></div>
+        <div class="fc"><div class="fic">🫒</div><div class="fn">Оливкова олія</div><div class="fm">Омега-9, для готування</div></div>
+        <div class="fc"><div class="fic">🥜</div><div class="fn">Горіхи</div><div class="fm">Мигдаль / волоські · омега-3</div></div>
+      </div>
+    </div>
+
+    <div class="ns" id="n-meals">
+      <div class="nst">Приклади страв</div>
+      <div class="nsd">Реальні рецепти під 2 100 ккал</div>
+      <div class="mgds">
+        <div class="mdc"><div class="mdh"><div class="mdn">🌅 Сніданок — Класика</div><div class="mdk">~570 ккал</div></div><div class="mdb"><div class="mdi"><span>Вівсянка</span><span class="mdig">80 г сухої</span></div><div class="mdi"><span>Яйця</span><span class="mdig">3 шт</span></div><div class="mdi"><span>Банан</span><span class="mdig">1 шт</span></div><div class="mdmr"><span class="mdmc">Б: 36 г</span><span class="mdmc">В: 72 г</span><span class="mdmc">Ж: 16 г</span></div></div></div>
+        <div class="mdc"><div class="mdh"><div class="mdn">☀️ Обід — Рис і курка</div><div class="mdk">~580 ккал</div></div><div class="mdb"><div class="mdi"><span>Куряча грудка</span><span class="mdig">200 г</span></div><div class="mdi"><span>Рис готовий</span><span class="mdig">200 г</span></div><div class="mdi"><span>Овочі + 1 ч.л. олії</span><span class="mdig">150 г</span></div><div class="mdmr"><span class="mdmc">Б: 52 г</span><span class="mdmc">В: 68 г</span><span class="mdmc">Ж: 10 г</span></div></div></div>
+        <div class="mdc"><div class="mdh"><div class="mdn">⚡ Пре-тренінг</div><div class="mdk">~320 ккал</div></div><div class="mdb"><div class="mdi"><span>Банан</span><span class="mdig">1 шт</span></div><div class="mdi"><span>Рисові хлібці</span><span class="mdig">4 шт</span></div><div class="mdi"><span>Протеїн</span><span class="mdig">1 порція</span></div><div class="mdmr"><span class="mdmc">Б: 30 г</span><span class="mdmc">В: 50 г</span><span class="mdmc">Ж: 3 г</span></div></div></div>
+        <div class="mdc"><div class="mdh"><div class="mdn">🌙 Вечеря — Риба</div><div class="mdk">~380 ккал</div></div><div class="mdb"><div class="mdi"><span>Лосось / тунець</span><span class="mdig">180 г</span></div><div class="mdi"><span>Солодка картопля</span><span class="mdig">120 г</span></div><div class="mdi"><span>Зелений салат</span><span class="mdig">150 г</span></div><div class="mdmr"><span class="mdmc">Б: 42 г</span><span class="mdmc">В: 30 г</span><span class="mdmc">Ж: 14 г</span></div></div></div>
+        <div class="mdc"><div class="mdh"><div class="mdn">🌙 Перед сном</div><div class="mdk">~260 ккал</div></div><div class="mdb"><div class="mdi"><span>Сир кисломолочний 5%</span><span class="mdig">250 г</span></div><div class="mdi"><span>Горіхи</span><span class="mdig">15 г</span></div><div class="mdmr"><span class="mdmc">Б: 38 г</span><span class="mdmc">В: 8 г</span><span class="mdmc">Ж: 9 г</span></div></div></div>
+        <div class="mdc"><div class="mdh"><div class="mdn">🥗 Омлет з овочами</div><div class="mdk">~380 ккал</div></div><div class="mdb"><div class="mdi"><span>Яйця</span><span class="mdig">4 шт</span></div><div class="mdi"><span>Шинка / грудка</span><span class="mdig">60 г</span></div><div class="mdi"><span>Помідори + перець</span><span class="mdig">100 г</span></div><div class="mdmr"><span class="mdmc">Б: 40 г</span><span class="mdmc">В: 8 г</span><span class="mdmc">Ж: 20 г</span></div></div></div>
+      </div>
+    </div>
+
+    <div class="ns" id="n-supps">
+      <div class="nst">Добавки</div>
+      <div class="nsd">Що реально працює — без маркетингу</div>
+      <div class="sgrid">
+        <div class="sc"><div class="sp must">Обов'язково</div><div class="sn">Сироватковий протеїн</div><div class="sd2">1–2 порції / день</div><div class="sdesc">Коли важко набрати 190 г білка з їжі. Після тренування або між прийомами. Мінімум цукру, 20+ г білка / порція.</div></div>
+        <div class="sc"><div class="sp must">Обов'язково</div><div class="sn">Креатин моногідрат</div><div class="sd2">5 г / день · будь-коли</div><div class="sdesc">Підтримує силу і м'язи на дефіциті. Найважливіший на cut-фазі. 5 г щодня — без завантаження.</div></div>
+        <div class="sc"><div class="sp must">Обов'язково</div><div class="sn">Вітамін D3 + K2</div><div class="sd2">2 000–4 000 МО / день</div><div class="sdesc">У Берліні мало сонця — майже всі у дефіциті. Тестостерон, імунітет, відновлення. З жирною їжею.</div></div>
+        <div class="sc"><div class="sp good">Варто</div><div class="sn">Омега-3</div><div class="sd2">2–3 г EPA+DHA / день</div><div class="sdesc">Знижує запалення, підтримує суглоби. Критично важливо на cut-фазі.</div></div>
+        <div class="sc"><div class="sp good">Варто</div><div class="sn">Магній гліцинат</div><div class="sd2">300–400 мг · перед сном</div><div class="sdesc">Покращує сон і відновлення. На дефіциті сон — найважливіший фактор.</div></div>
+        <div class="sc"><div class="sp opt">Опційно</div><div class="sn">Кофеїн / кава</div><div class="sd2">100–200 мг до тренування</div><div class="sdesc">Підвищує продуктивність і спалювання жиру. Звичайна кава — так само добре.</div></div>
+      </div>
+    </div>
+
+    <div class="ns" id="n-equip">
+      <div class="nst">Що докупити додому</div>
+      <div class="nsd">Пріоритизовано за реальною користю</div>
+      <div class="fstitle" style="margin-top:0">Рівень 1 — Основа</div>
+      <div class="egrid">
+        <div class="ec2"><div class="ei">📊</div><div><div class="etier t1">Must Have</div><div class="en2">Ваги для їжі</div><div class="ep">~15–25€</div><div class="edesc">Неможливо контролювати 190 г білка без зважування.</div></div></div>
+        <div class="ec2"><div class="ei">🏋️</div><div><div class="etier t1">Must Have</div><div class="en2">Підтяжки (lifting straps)</div><div class="ep">~10–20€</div><div class="edesc">Фокус на спині, а не хваті при важких тягах.</div></div></div>
+        <div class="ec2"><div class="ei">👟</div><div><div class="etier t1">Must Have</div><div class="en2">Плоскі кросівки</div><div class="ep">~50–100€</div><div class="edesc">Converse, Vans або Nike Metcon — для присідань і становой.</div></div></div>
+        <div class="ec2"><div class="ei">📔</div><div><div class="etier t1">Must Have</div><div class="en2">Додаток Hevy / Strong</div><div class="ep">Безкоштовно</div><div class="edesc">Фіксуй ваги і повтори — без запису прогресії не видно.</div></div></div>
+      </div>
+      <div class="fstitle">Рівень 2 — Корисне</div>
+      <div class="egrid">
+        <div class="ec2"><div class="ei">🫁</div><div><div class="etier t2">Рекомендую</div><div class="en2">Foam roller</div><div class="ep">~20–40€</div><div class="edesc">10 хв після ніг або спини реально зменшує крепатуру.</div></div></div>
+        <div class="ec2"><div class="ei">⚓</div><div><div class="etier t2">Рекомендую</div><div class="en2">Турнік на двері</div><div class="ep">~25–50€</div><div class="edesc">Підтягування вдома. Без свердління, для орендованого житла.</div></div></div>
+        <div class="ec2"><div class="ei">📱</div><div><div class="etier t2">Рекомендую</div><div class="en2">Smart-ваги тіла</div><div class="ep">~30–60€</div><div class="edesc">Відстежують вагу і жировий % щотижня. Xiaomi або Withings.</div></div></div>
+        <div class="ec2"><div class="ei">🔴</div><div><div class="etier t2">Рекомендую</div><div class="en2">Гуми / еспандери</div><div class="ep">~20–50€</div><div class="edesc">Розминка суглобів, активація, додатковий опір.</div></div></div>
+      </div>
+    </div>
+
+    <div class="ns" id="n-rec">
+      <div class="nst">Відновлення</div>
+      <div class="nsd">На cut-фазі відновлення ще важливіше — дефіцит калорій сповільнює його</div>
+      <div class="rgrid">
+        <div class="rc"><div class="rci">😴</div><div class="rch">7–9 год</div><div class="rct">Сон — пріоритет №1</div><div class="rcd">На дефіциті: поганий сон = кортизол вгору, тестостерон вниз, м'язи горять. Темна кімната, 18–20°C.</div></div>
+        <div class="rc"><div class="rci">💧</div><div class="rch">3–4 л/день</div><div class="rct">Гідратація</div><div class="rcd">Вода притупляє голод і підтримує метаболізм. Починай день з 500 мл.</div></div>
+        <div class="rc"><div class="rci">🚶</div><div class="rch">7–10к кроків</div><div class="rct">Кардіо-стратегія</div><div class="rcd">Ходьба замість інтенсивного кардіо — спалює калорії без руйнування м'язів.</div></div>
+        <div class="rc"><div class="rci">🧘</div><div class="rch">10 хв/день</div><div class="rct">Мобільність</div><div class="rcd">Стретчинг після тренувань + мобільність зранку. Захищає суглоби.</div></div>
+        <div class="rc"><div class="rci">📅</div><div class="rch">Кожні 6–8 тиж</div><div class="rct">Deload тиждень</div><div class="rcd">70% від звичайних ваг. На cut-фазі ЦНС виснажується швидше.</div></div>
+        <div class="rc"><div class="rci">🧠</div><div class="rch">Стрес = ворог</div><div class="rct">Кортизол і жир</div><div class="rcd">Хронічний стрес затримує жир і руйнує м'язи. Сон і обмеження стресорів — не опції.</div></div>
+      </div>
+      <div class="ncall" style="margin-top:22px;"><strong>🔑 Формула cut-фази</strong>Дефіцит + максимальний білок + важкі тренування + достатній сон = мінус жир, зберігаєш м'язи. Прибери будь-який елемент — результат погіршиться.</div>
+    </div>
+
+  </div><!-- /nu -->
+</div><!-- /app -->
+
+<script>
+// lock scroll on home
+document.body.style.overflow='hidden';
+
+function go(mode){
+  var swEl = mode==='train' ? document.getElementById('sw-t') : document.getElementById('sw-n');
+  // sweep in from the correct side
+  swEl.style.transform='scaleX(1)';
+  setTimeout(function(){
+    var app=document.getElementById('app');
+    app.className='visible '+(mode==='train'?'tm':'nm');
+    document.getElementById('home').classList.add('gone');
+    document.body.style.overflow='auto';
+    // sweep out
+    swEl.style.transition='transform 0.35s cubic-bezier(0.77,0,0.18,1)';
+    swEl.style.transformOrigin=mode==='train'?'right':'left';
+    swEl.style.transform='scaleX(0)';
+    setTimeout(function(){
+      swEl.style.transition='';
+      swEl.style.transformOrigin=mode==='train'?'left':'right';
+    },380);
+  },200);
+}
+
+function goHome(){
+  document.getElementById('app').className='';
+  document.getElementById('home').classList.remove('gone');
+  document.body.style.overflow='hidden';
+  window.scrollTo(0,0);
+}
+
+function sd(i){
+  for(var j=0;j<7;j++){var el=document.getElementById('d'+j);if(el)el.className='h';}
+  var a=document.getElementById('d'+i);if(a)a.className='';
+  document.querySelectorAll('.dtab').forEach(function(t,idx){t.classList.remove('on');if(idx===i)t.classList.add('on');});
+}
+
+function snt(id,btn){
+  document.querySelectorAll('.ns').forEach(function(s){s.classList.remove('on');});
+  document.querySelectorAll('.ntab').forEach(function(b){b.classList.remove('on');});
+  document.getElementById('n-'+id).classList.add('on');
+  btn.classList.add('on');
+}
+
+function kd(e,mode){if(e.key==='Enter'||e.key===' '||e.key==='Spacebar'){e.preventDefault();go(mode);}}
+
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+</script>
+</body>
+</html>
